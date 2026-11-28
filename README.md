@@ -60,7 +60,7 @@ FOR GAME MASTERS
 
 STATUS
 Insurgency Ops is in active development. Expect changes and balance passes as we playtest. Bug reports and feedback are welcome.
-Suggestions and bug reports: https://discord.gg/SsM7r8b7ae or the GitHub page.
+Suggestions and bug reports: https://discord.gg/SsM7r8b7ae or the GitHub page https://github.com/Michael4170/Insurgency-Ops.
 
 A modern-era version will be released as a separate add-on.
 
