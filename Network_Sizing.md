@@ -11,48 +11,81 @@ Each campaign plans the whole insurgent network at the start:
 - **Cells**: insurgent groups based in towns within a commander's region.
 - **Caches**: weapon caches held by cells, destroyed with demolition charges.
 
+Every region gets a random number of cells between the min and max. Every cell gets a random number of caches between its own min and max. The totals below are averages, so the actual network will vary with the seed and with how many towns the map has.
+
 **Total nodes** = commanders + cells + caches + 1 (leader)
+
+## Settings
+
+These are in the **Network** category on the `IOP_GameMode` prefab, and in the server's `IOP_Config.json` on a dedicated server.
+
+| Setting | What it does | Default |
+|---|---|---|
+| `m_iCommanderCount` | Number of commanders (one region each) | 4 |
+| `m_iCellsPerCommanderMin` | Fewest cells a commander can have | 3 |
+| `m_iCellsPerCommanderMax` | Most cells a commander can have | 6 |
+| `m_iCachesPerCellMin` | Fewest caches a cell can have | 1 |
+| `m_iCachesPerCellMax` | Most caches a cell can have | 2 |
 
 ## The rule of thumb
 
-- **Map size sets the network size.** The campaign isn't finished until the whole map is cleared, so every area needs something in it. Larger maps need more commanders and cells.
-- **Player count sets how many caches there are and how much AI is active.** With more players, each cell can hold more caches, and more AI can be awake at once so several squads can fight at the same time.
+- **Map size sets the commanders and cells.** The campaign isn't finished until the whole map is cleared, so every area needs something in it. Larger maps need more regions and more cells.
+- **Player count sets the caches per cell and the AI caps.** With more players, each cell can hold more caches, and more AI can be awake at once so several squads can fight at the same time.
 
-## Network size
+## Recommended values
 
-Values are **commanders · cells · caches**.
+### Small map (up to ~6 km across)
 
-| Players | Small map (≤6 km) | Medium map (~8–10 km) | Large map (12 km+, Everon-size) |
-|---|---|---|---|
-| **12** | 2 · 6 · 8 | 3 · 9 · 12 | 3 · 12 · 15 |
-| **24** | 2 · 8 · 12 | 3 · 12 · 18 | 4 · 16 · 24 |
-| **48** | 3 · 10 · 16 | 4 · 16 · 26 | 5 · 22 · 35 |
+| Players | Commanders | Cells per commander | Caches per cell | ~Cells | ~Caches | ~Nodes |
+|---|---|---|---|---|---|---|
+| **12** | 2 | 3–4 | 1–1 | 7 | 7 | 17 |
+| **24** | 2 | 4–5 | 1–2 | 9 | 13 | 25 |
+| **48** | 3 | 3–4 | 1–2 | 10 | 16 | 30 |
 
-**Total nodes**
+### Medium map (~8–10 km across)
 
-| Players | Small | Medium | Large |
-|---|---|---|---|
-| **12** | 17 | 25 | 31 |
-| **24** | 23 | 34 | 45 |
-| **48** | 30 | 47 | 63 |
+| Players | Commanders | Cells per commander | Caches per cell | ~Cells | ~Caches | ~Nodes |
+|---|---|---|---|---|---|---|
+| **12** | 3 | 3–4 | 1–1 | 10 | 10 | 24 |
+| **24** | 3 | 4–5 | 1–2 | 13 | 20 | 37 |
+| **48** | 4 | 4–5 | 1–2 | 18 | 27 | 50 |
 
-## Active AI caps
+### Large map (12 km+ across, Everon-size)
 
-These limits control how many insurgents can be spawned at once.
+| Players | Commanders | Cells per commander | Caches per cell | ~Cells | ~Caches | ~Nodes |
+|---|---|---|---|---|---|---|
+| **12** | 3 | 4–5 | 1–1 | 13 | 13 | 30 |
+| **24** | 4 | 4–5 | 1–2 | 18 | 27 | 50 |
+| **48** | 5 | 4–6 | 1–2 | 25 | 38 | 69 |
 
-| Players | Map AI cap | Per-region AI cap |
+The defaults (4 commanders, 3–6 cells, 1–2 caches) give about 18 cells and 27 caches. That suits 24 players on a large map or 48 players on a medium one.
+
+## AI caps
+
+These limits control how many insurgents can be alive at once. They are in the **Director** category.
+
+| Players | `m_iGlobalAICap` | `m_iRegionAICap` |
 |---|---|---|
-| **12** | 70 | 25 |
-| **24** | 95 | 35 |
-| **48** | 120 | 40 |
+| **12** | 120 | 60 |
+| **24** | 180 | 100 |
+| **48** | 250 (default) | 150 (default) |
+
+For scale, with the default group templates the number of AI on the ground is:
+
+- Cell: 14–48
+- Cache guards: 12–20 per cache
+- Commander: 18–60
+- Leader: 24–72
+
+Group size also grows with nearby players, so smaller servers already get smaller groups. The caps are a ceiling, not a target.
 
 ## Notes
 
-- **Small maps run out of towns before they run out of cells.** If a small map has too few locations, regions get merged and the network ends up smaller than you set. If that keeps happening, lower the commander count first.
+- **Small maps run out of towns before they run out of cells.** On a small map with few locations, regions reuse towns, and a region with only one town is merged into its neighbour. If the server log keeps showing merged regions, lower `m_iCommanderCount` before you lower the cells.
+- **The safe zone takes up space.** No node is placed within `m_fSafeZoneRadius` (1500 m by default) of player spawns. On small maps this can remove a lot of usable towns, so think about lowering it to around 1000 m.
 - **Low player counts on large maps make long campaigns.** For example, 12 players on a large map will take about twice as many sessions to clear as 48 players. The campaign persists through server restarts, so this works, but test it before running it live.
-- **Watch the per-region cap at 48 players.** A cache guard group can have 12–20 insurgents on the ground. Make sure the per-region cap still leaves room for the cells and the commander's group when several caches in one region are active.
-- **Quiet regrouping matters more with small teams.** Units that aren't in contact refill their manpower after a quiet period (300 s by default). Small teams break contact more often, so they'll see this refill more.
-- **Changes need a new campaign.** A persistent campaign that is already running keeps the network it planned when it started. To apply new sizes, start a fresh campaign.
+- **Quiet regrouping matters more with small teams.** A town replaces its losses after `m_iRegroupSeconds` (300 s by default) without casualties. Small teams break contact more often, so they'll see this more.
+- **Changes need a new campaign.** In `PERSISTENT_CAMPAIGN` mode, a campaign that is already running keeps the network it planned when it started. To apply new sizes, start a fresh campaign.
 
 ## Choosing a map size
 
@@ -62,4 +95,4 @@ These limits control how many insurgents can be spawned at once.
 | Medium | ~8–10 km across | Several town clusters |
 | Large | 12 km+ across | Many towns and villages, multiple regions |
 
-If you aren't sure which size a map is, start with **Medium** and adjust based on how many regions get merged in the server log.
+If you aren't sure which size a map is, start with **Medium** and check the server log for how many regions get merged.
